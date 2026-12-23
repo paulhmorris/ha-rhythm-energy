@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Rhythm Energy account",
+        "description": "Use the email and password for app.gotrhythm.com.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to Rhythm. See the log for details.",
+      "invalid_auth": "Rhythm rejected the email or password."
+    },
+    "abort": {
+      "already_configured": "This account is already set up.",
+      "reauth_successful": "Signed in again.",
+      "wrong_account": "Those credentials belong to a different Rhythm account."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "bill_period_consumption": { "name": "Bill period consumption" },
+      "bill_period_cost": { "name": "Bill period cost" },
+      "data_through": { "name": "Data through" }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": { "message": "Rhythm rejected the email or password." }
+  }
+}

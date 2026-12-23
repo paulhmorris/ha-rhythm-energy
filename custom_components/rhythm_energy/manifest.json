@@ -1,0 +1,14 @@
+{
+  "domain": "rhythm_energy",
+  "name": "Rhythm Energy",
+  "codeowners": ["@paulhmorris"],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/paulhmorris/ha-rhythm-energy",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/paulhmorris/ha-rhythm-energy/issues",
+  "loggers": ["custom_components.rhythm_energy"],
+  "requirements": [],
+  "version": "0.1.0"
+}
