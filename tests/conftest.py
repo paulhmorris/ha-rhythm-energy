@@ -10,6 +10,7 @@ from custom_components.rhythm_energy.const import DOMAIN
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 
 CREDENTIALS = {CONF_EMAIL: "user@example.com", CONF_PASSWORD: "test-password"}
+TOKEN_URL = f"{BASE_URL}/authn/login-via-token?token=one-time%2Btoken"
 CUSTOMER = {
     "id": "42",
     "premises": [{"id": "1001", "service_address": {"delivery_line_1": "1 Main St"}}],
@@ -38,10 +39,18 @@ def make_rows(first_day: str, days: int, **kwargs: str) -> list[dict]:
     ]
 
 
+def mock_login(aioclient_mock) -> None:
+    """Mock both login steps."""
+    aioclient_mock.post(
+        f"{BASE_URL}/authn/login", json={"login_via_token_url": TOKEN_URL}
+    )
+    aioclient_mock.get(TOKEN_URL, text="<html></html>")
+
+
 def mock_api(aioclient_mock, rows: list[dict], bill_rows: list[dict] | None = None):
     """Mock a working account."""
     aioclient_mock.clear_requests()
-    aioclient_mock.post(f"{BASE_URL}/authn/login", json={})
+    mock_login(aioclient_mock)
     aioclient_mock.get(f"{BASE_URL}/customers/me", json=CUSTOMER)
     aioclient_mock.get(
         f"{BASE_URL}/premises/1001/kwh-usage-summary",

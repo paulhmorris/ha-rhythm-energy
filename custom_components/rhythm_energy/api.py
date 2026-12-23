@@ -7,7 +7,8 @@ from http import HTTPStatus
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from aiohttp import ClientError, ClientSession, ClientTimeout
+from aiohttp import ClientError, ClientResponseError, ClientSession, ClientTimeout
+from yarl import URL
 
 BASE_URL = "https://api.gotrhythm.com/api/portal"
 HEADERS = {"Accept": "application/json", "Brand": "rhythm"}
@@ -68,20 +69,35 @@ class RhythmClient:
         self._password = password
 
     async def login(self) -> None:
-        """Start a portal session. Sessions last only minutes."""
-        await self._request(
-            "POST",
-            "authn/login",
-            json={
-                "email": self._email,
-                "password": self._password,
-                "redirect_path": "/home",
-            },
-        )
+        """Start a portal session. Sessions last only minutes.
+
+        Logging in returns a one-time URL, and opening it sets the session cookies.
+        """
+        try:
+            async with self._session.post(
+                f"{BASE_URL}/authn/login",
+                headers=HEADERS,
+                timeout=TIMEOUT,
+                json={
+                    "email": self._email,
+                    "password": self._password,
+                    "redirect_path": "/home",
+                },
+            ) as response:
+                if response.status == HTTPStatus.UNAUTHORIZED:
+                    raise RhythmAuthError("Invalid credentials")
+                response.raise_for_status()
+                token_url = URL(
+                    (await response.json())["login_via_token_url"], encoded=True
+                )
+            async with self._session.get(token_url, timeout=TIMEOUT) as response:
+                response.raise_for_status()
+        except (ClientError, TimeoutError, KeyError, TypeError, ValueError) as err:
+            raise RhythmError(f"Login failed: {_describe(err)}") from None
 
     async def get_customer(self) -> Customer:
         """Return the logged-in customer."""
-        data = await self._request("GET", "customers/me")
+        data = await self._get("customers/me")
         try:
             return Customer(
                 id=str(data["id"]),
@@ -98,7 +114,7 @@ class RhythmClient:
 
     async def get_usage(self, premise_id: str) -> Usage:
         """Return up to a year of hourly usage."""
-        data = await self._request("GET", f"premises/{premise_id}/kwh-usage-summary")
+        data = await self._get(f"premises/{premise_id}/kwh-usage-summary")
         try:
             return Usage(
                 year=parse_reads(data["one_year_data"]),
@@ -107,23 +123,22 @@ class RhythmClient:
         except (KeyError, TypeError, ValueError) as err:
             raise RhythmError(f"Unexpected usage response: {err!r}") from err
 
-    async def _request(self, method: str, path: str, **kwargs: Any) -> Any:
+    async def _get(self, path: str) -> Any:
         try:
-            async with self._session.request(
-                method,
-                f"{BASE_URL}/{path}",
-                headers=HEADERS,
-                timeout=TIMEOUT,
-                **kwargs,
+            async with self._session.get(
+                f"{BASE_URL}/{path}", headers=HEADERS, timeout=TIMEOUT
             ) as response:
-                if response.status == HTTPStatus.UNAUTHORIZED:
-                    raise RhythmAuthError("Invalid credentials")
                 response.raise_for_status()
-                if method == "GET":
-                    return await response.json()
-                return None
+                return await response.json()
         except (ClientError, TimeoutError, ValueError) as err:
-            raise RhythmError(f"{method} {path} failed: {err!r}") from err
+            raise RhythmError(f"Request failed: {_describe(err)}") from None
+
+
+def _describe(err: Exception) -> str:
+    """Describe an error without its URL, which can hold a login token."""
+    if isinstance(err, ClientResponseError):
+        return f"HTTP {err.status}"
+    return type(err).__name__
 
 
 def parse_reads(rows: Iterable[dict[str, Any]]) -> list[HourlyRead]:

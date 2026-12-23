@@ -8,7 +8,7 @@ from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_PASSWORD
 from homeassistant.data_entry_flow import FlowResultType
 
-from .conftest import CREDENTIALS, CUSTOMER, mock_api
+from .conftest import CREDENTIALS, CUSTOMER, mock_api, mock_login
 
 
 async def submit(hass, credentials=CREDENTIALS):
@@ -55,7 +55,7 @@ async def test_reauth(
     mock_api(aioclient_mock, [])
     if customer_id != CUSTOMER["id"]:
         aioclient_mock.clear_requests()
-        aioclient_mock.post(f"{BASE_URL}/authn/login", json={})
+        mock_login(aioclient_mock)
         aioclient_mock.get(
             f"{BASE_URL}/customers/me", json={"id": customer_id, "premises": []}
         )
