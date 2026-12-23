@@ -9,10 +9,13 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
 
 from custom_components.rhythm_energy.api import BASE_URL
 from homeassistant.components.recorder import get_instance
-from homeassistant.components.recorder.statistics import statistics_during_period
+from homeassistant.components.recorder.statistics import (
+    get_metadata,
+    statistics_during_period,
+)
 from homeassistant.config_entries import ConfigEntryState
 
-from .conftest import make_rows, mock_api
+from .conftest import make_rows, mock_api, mock_login
 
 CONSUMPTION = "rhythm_energy:1001_energy_consumption"
 COST = "rhythm_energy:1001_energy_cost"
@@ -56,9 +59,9 @@ async def test_imports_statistics_and_sensors(hass, entry, aioclient_mock) -> No
     assert stats[COST][-1]["sum"] == pytest.approx(7.2)
     assert RETURN not in stats
 
-    state = hass.states.get("sensor.rhythm_1_main_st_bill_period_consumption")
+    state = hass.states.get("sensor.rhythm_energy_bill_period_consumption")
     assert float(state.state) == 24
-    state = hass.states.get("sensor.rhythm_1_main_st_data_through")
+    state = hass.states.get("sensor.rhythm_energy_data_through")
     assert state.state == "2026-05-04T05:00:00+00:00"
 
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -126,3 +129,43 @@ async def test_outage_retries(hass, entry, aioclient_mock) -> None:
     aioclient_mock.post(f"{BASE_URL}/authn/login", status=503)
     await setup(hass, entry)
     assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def get_names(hass) -> dict[str, str]:
+    await async_wait_recording_done(hass)
+    metadata = await get_instance(hass).async_add_executor_job(get_metadata, hass)
+    return {key: meta["name"] for key, (_, meta) in metadata.items()}
+
+
+async def test_one_premise_names(hass, entry, aioclient_mock) -> None:
+    mock_api(aioclient_mock, make_rows("2026-05-01T00:00:00", 1))
+    await setup(hass, entry)
+    assert await get_names(hass) == {
+        CONSUMPTION: "Rhythm Energy consumption",
+        COST: "Rhythm Energy cost",
+    }
+
+
+async def test_several_premises_have_distinct_names(
+    hass, entry, aioclient_mock
+) -> None:
+    mock_login(aioclient_mock)
+    aioclient_mock.get(
+        f"{BASE_URL}/customers/me",
+        json={"id": "42", "premises": [{"id": "1001"}, {"id": "1002"}]},
+    )
+    for premise_id in ("1001", "1002"):
+        aioclient_mock.get(
+            f"{BASE_URL}/premises/{premise_id}/kwh-usage-summary",
+            json={
+                "one_year_data": make_rows("2026-05-01T00:00:00", 1),
+                "bill_period_data": [],
+            },
+        )
+    await setup(hass, entry)
+    names = await get_names(hass)
+    assert names[CONSUMPTION] == "Rhythm Energy 1001 consumption"
+    assert (
+        names["rhythm_energy:1002_energy_consumption"]
+        == "Rhythm Energy 1002 consumption"
+    )

@@ -14,15 +14,15 @@ If you sign in to Rhythm with one-time links, set a password on your account fir
 
 ## Set up the Energy dashboard
 
-In the Energy dashboard settings, add `Rhythm <address> consumption` under **Grid consumption**. For cost, choose **Use an entity tracking the total costs** and select `Rhythm <address> cost`.
+In the Energy dashboard settings, add `Rhythm Energy consumption` under **Grid consumption**. For cost, choose **Use an entity tracking the total costs** and select `Rhythm Energy cost`. If your account covers more than one home, each name includes Rhythm's ID for that home.
 
-If you have solar, add `Rhythm <address> return` under **Return to grid**, with `Rhythm <address> compensation` for the money you earned. My account doesn't have solar, so I haven't tested this part against real data. Please open an issue if the numbers look wrong.
+If you have solar, add `Rhythm Energy return` under **Return to grid**, with `Rhythm Energy compensation` for the money you earned. My account doesn't have solar, so I haven't tested this part against real data. Please open an issue if the numbers look wrong.
 
 ## Late data
 
 Rhythm publishes usage two to three days late. The integration checks every six hours, and the last few days stay blank until Rhythm posts them. A "Data through" sensor shows how far the data goes.
 
-Because of the delay, hourly usage is stored as long-term statistics. You can chart it in the Energy dashboard or a statistics card, but you can't trigger automations from it. Each address also gets sensors for usage and cost in the current bill period.
+Because of the delay, hourly usage is stored as long-term statistics. You can chart it in the Energy dashboard or a statistics card, but you can't trigger automations from it. You also get sensors for usage and cost in the current bill period.
 
 ## Accuracy
 

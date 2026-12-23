@@ -20,7 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import EnergyConverter
 
-from .api import HourlyRead, Premise
+from .api import HourlyRead
 from .const import DOMAIN
 
 REVISION_WINDOW = timedelta(days=30)
@@ -61,18 +61,22 @@ SERIES = (
 
 
 async def async_import_usage(
-    hass: HomeAssistant, premise: Premise, reads: list[HourlyRead]
+    hass: HomeAssistant, premise_id: str, name: str, reads: list[HourlyRead]
 ) -> None:
     """Import every series that has any non-zero reads."""
     for series in SERIES:
         if any(series.value(read) for read in reads):
-            await _async_import_series(hass, premise, series, reads)
+            await _async_import_series(hass, premise_id, name, series, reads)
 
 
 async def _async_import_series(
-    hass: HomeAssistant, premise: Premise, series: Series, reads: list[HourlyRead]
+    hass: HomeAssistant,
+    premise_id: str,
+    name: str,
+    series: Series,
+    reads: list[HourlyRead],
 ) -> None:
-    statistic_id = f"{DOMAIN}:{premise.id}_{series.key}"
+    statistic_id = f"{DOMAIN}:{premise_id}_{series.key}"
     total = 0.0
 
     last = await get_instance(hass).async_add_executor_job(
@@ -97,7 +101,7 @@ async def _async_import_series(
         StatisticMetaData(
             mean_type=StatisticMeanType.NONE,
             has_sum=True,
-            name=f"Rhythm {premise.address} {series.name}",
+            name=f"{name} {series.name}",
             source=DOMAIN,
             statistic_id=statistic_id,
             unit_class=series.unit_class,

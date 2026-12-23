@@ -11,7 +11,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import Premise, RhythmAuthError, RhythmClient, RhythmError
+from .api import RhythmAuthError, RhythmClient, RhythmError
 from .const import DOMAIN
 from .statistics import async_import_usage
 
@@ -24,7 +24,7 @@ type RhythmConfigEntry = ConfigEntry[RhythmCoordinator]
 class PremiseData:
     """Summary of a premise's usage."""
 
-    premise: Premise
+    name: str
     bill_period_consumption: float
     bill_period_cost: float
     data_through: datetime | None
@@ -63,18 +63,22 @@ class RhythmCoordinator(DataUpdateCoordinator[dict[str, PremiseData]]):
 
         try:
             customer = await self._client.get_customer()
+            several = len(customer.premise_ids) > 1
             return {
-                premise.id: await self._async_update_premise(premise)
-                for premise in customer.premises
+                premise_id: await self._async_update_premise(
+                    premise_id,
+                    f"Rhythm Energy {premise_id}" if several else "Rhythm Energy",
+                )
+                for premise_id in customer.premise_ids
             }
         except RhythmError as err:
             raise UpdateFailed(str(err)) from err
 
-    async def _async_update_premise(self, premise: Premise) -> PremiseData:
-        usage = await self._client.get_usage(premise.id)
-        await async_import_usage(self.hass, premise, usage.year)
+    async def _async_update_premise(self, premise_id: str, name: str) -> PremiseData:
+        usage = await self._client.get_usage(premise_id)
+        await async_import_usage(self.hass, premise_id, name, usage.year)
         return PremiseData(
-            premise=premise,
+            name=name,
             bill_period_consumption=sum(r.consumption for r in usage.bill_period),
             bill_period_cost=sum(r.cost for r in usage.bill_period),
             data_through=(

@@ -25,19 +25,11 @@ class RhythmAuthError(RhythmError):
 
 
 @dataclass(frozen=True, slots=True)
-class Premise:
-    """A service address on the account."""
-
-    id: str
-    address: str
-
-
-@dataclass(frozen=True, slots=True)
 class Customer:
-    """The account holder and their premises."""
+    """The account holder and the IDs of their premises."""
 
     id: str
-    premises: list[Premise]
+    premise_ids: list[str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,13 +93,7 @@ class RhythmClient:
         try:
             return Customer(
                 id=str(data["id"]),
-                premises=[
-                    Premise(
-                        id=str(premise["id"]),
-                        address=premise["service_address"]["delivery_line_1"],
-                    )
-                    for premise in data["premises"]
-                ],
+                premise_ids=[str(premise["id"]) for premise in data["premises"]],
             )
         except (KeyError, TypeError) as err:
             raise RhythmError(f"Unexpected customer response: {err!r}") from err

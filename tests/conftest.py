@@ -13,7 +13,7 @@ CREDENTIALS = {CONF_EMAIL: "user@example.com", CONF_PASSWORD: "test-password"}
 TOKEN_URL = f"{BASE_URL}/authn/login-via-token?token=one-time%2Btoken"
 CUSTOMER = {
     "id": "42",
-    "premises": [{"id": "1001", "service_address": {"delivery_line_1": "1 Main St"}}],
+    "premises": [{"id": "1001"}],
 }
 
 

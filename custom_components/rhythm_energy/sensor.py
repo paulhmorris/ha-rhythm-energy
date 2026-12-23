@@ -91,7 +91,7 @@ class RhythmSensor(CoordinatorEntity[RhythmCoordinator], SensorEntity):
             identifiers={(DOMAIN, premise_id)},
             entry_type=DeviceEntryType.SERVICE,
             manufacturer="Rhythm Energy",
-            name=f"Rhythm {coordinator.data[premise_id].premise.address}",
+            name=coordinator.data[premise_id].name,
             configuration_url="https://app.gotrhythm.com",
         )
 
